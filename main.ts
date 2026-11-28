@@ -5,6 +5,8 @@
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 // The output directory is created fresh by the copy below; buildDossier refuses an entry
 // whose screenshots/ holds no image, so the four real renders must be present first.
+// app/data.js keeps the neighbour series compact (one line per indicator) so the
+// regional comparison data stays readable in the repository without inflating it.
 import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
