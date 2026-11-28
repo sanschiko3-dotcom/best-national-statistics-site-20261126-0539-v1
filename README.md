@@ -12,7 +12,7 @@ From the repository root, run `node serve.ts` and open http://localhost:8080. To
 
 ## Data
 
-Indicator values are from World Bank Open Data, World Development Indicators, fetched 2026-11-28; source last updated 2026-11-11. Source values are preserved in `app/data.js`. Regional comparison starts with Indonesia; neighbour values can be added to the `neighbours` object when sourced.
+Indicator values are from World Bank Open Data, World Development Indicators, fetched 2026-11-28; source last updated 2026-11-11. Source values are preserved in `app/data.js`. The regional comparison covers Indonesia, Malaysia, Thailand, Vietnam, the Philippines and Singapore for 2023, the latest year published for all six; neighbour series come from the same World Development Indicators as mirrored by DBnomics, accessed 2026-11-28.
 
 ## Bounty
 
