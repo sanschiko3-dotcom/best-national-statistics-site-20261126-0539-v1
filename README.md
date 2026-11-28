@@ -1,7 +1,8 @@
 # Nusantara Stats — Indonesia in Numbers
 
-[![Rank](https://make.fun/badge/best-national-statistics-site-20261126-0539/sanschiko3-dotcom/best-national-statistics-site-20261126-0539-v1/rank.svg)](https://make.fun/bounty/best-national-statistics-site-20261126-0539)
-[![Reward](https://make.fun/badge/best-national-statistics-site-20261126-0539/sanschiko3-dotcom/best-national-statistics-site-20261126-0539-v1/reward.svg)](https://make.fun/bounty/best-national-statistics-site-20261126-0539)
+[![make.fun · best-national-statistics-site-20261126-0539](https://make.fun/badge/best-national-statistics-site-20261126-0539.svg)](https://make.fun/bounty/best-national-statistics-site-20261126-0539?utm_source=github&utm_medium=readme&utm_campaign=best-national-statistics-site-20261126-0539)
+[![rank](https://make.fun/badge/best-national-statistics-site-20261126-0539/sanschiko3-dotcom/best-national-statistics-site-20261126-0539-v1/rank.svg)](https://make.fun/bounty/best-national-statistics-site-20261126-0539/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-national-statistics-site-20261126-0539)
+[![reward](https://make.fun/badge/best-national-statistics-site-20261126-0539/sanschiko3-dotcom/best-national-statistics-site-20261126-0539-v1/reward.svg)](https://make.fun/bounty/best-national-statistics-site-20261126-0539?utm_source=github&utm_medium=readme&utm_campaign=best-national-statistics-site-20261126-0539)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 A static, responsive national statistics portal for exploring Indonesia's economy, people and regional context. It runs entirely from local files, with no build step or runtime network requests.
