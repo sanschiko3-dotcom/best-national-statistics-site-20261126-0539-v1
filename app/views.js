@@ -1,39 +1,74 @@
-// HTML for each page, built from the recipe data. Every value is escaped before it goes into the page.
+import { WB } from './data.js';
+import { number, millions, trillions, percent, unitValue } from './format.js';
 
-const escape = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
-export function list(recipes) {
-  const items = recipes
-    .map(
-      (r) => `<li>
-  <a href="#/recipe/${encodeURIComponent(r.slug)}">${escape(r.title)}</a>
-  <span>${r.minutes} min</span>
-  <span>Serves ${r.serves}</span>
-  <span>${escape(r.tags.join(', '))}</span>
-</li>`,
-    )
-    .join('');
-  return `<h1>Recipes</h1>
-<p>Quick dinners that take an hour or less.</p>
-<ul class="recipes">${items}</ul>`;
+const esc = value => String(value ?? '').replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
+const valueAt = key => WB.indicators[key].values.at(-1);
+const value = (key, raw) => unitValue(WB.indicators[key], raw);
+const chart = (key, title, detail = '') => `<figure class="chart-card"><figcaption><span><strong>${esc(title)}</strong>${detail ? `<small>${esc(detail)}</small>` : ''}</span><span class="chart-mark" aria-hidden="true">↗</span></figcaption><canvas data-chart="${esc(key)}" role="img" aria-label="${esc(title)}"></canvas></figure>`;
+const sectionHeading = (eyebrow, title, text = '') => `<div class="section-heading"><span class="eyebrow">${esc(eyebrow)}</span><h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}</div>`;
+const indicatorKeys = Object.keys(WB.indicators);
+const groups = {
+  economy: ['gdp','gdp_per_capita','gdp_growth','inflation','unemployment','exports_pct_gdp','imports_pct_gdp','education_spending','health_spending'],
+  people: ['population','life_expectancy','urban_pct','under5_mortality','internet_users','labor_participation','pop_growth','unemployment'],
+};
+function dataTable(keys, title, id = '') {
+  return `<section class="data-section"${id ? ` id="${esc(id)}"` : ''}><div class="table-title"><div><span class="eyebrow">DATA TABLE</span><h2>${esc(title)}</h2></div><span class="source-chip">WB · 2015–2024</span></div><div class="table-scroll" role="region" aria-label="${esc(title)}" tabindex="0"><table><thead><tr><th scope="col">Indicator</th>${WB.years.map(y=>`<th scope="col">${y}</th>`).join('')}</tr></thead><tbody>${keys.map(key=>{const item=WB.indicators[key];return `<tr><th scope="row"><span>${esc(item.name)}</span><small>${esc(item.unit)}</small></th>${item.values.map(v=>`<td>${v == null ? '<span class="missing">—</span>' : esc(number(v))}</td>`).join('')}</tr>`;}).join('')}</tbody></table></div></section>`;
 }
 
-export function recipe(r) {
-  return `<p><a href="#/">&larr; All recipes</a></p>
-<h1>${escape(r.title)}</h1>
-<p>${escape(r.intro)}</p>
-<dl>
-  <dt>Time</dt><dd>${r.minutes} minutes</dd>
-  <dt>Serves</dt><dd>${r.serves}</dd>
-  <dt>Tags</dt><dd>${escape(r.tags.join(', '))}</dd>
-</dl>
-<h2>Ingredients</h2>
-<ul>${r.ingredients.map((i) => `<li>${escape(i)}</li>`).join('')}</ul>
-<h2>Method</h2>
-<ol>${r.steps.map((s) => `<li>${escape(s)}</li>`).join('')}</ol>`;
+export function overview() {
+  const kpis = [
+    ['population','Population',`${number(valueAt('population'))}`, 'people'],
+    ['gdp','Gross domestic product',`$${number(valueAt('gdp'))}`, 'current US dollars'],
+    ['gdp_per_capita','GDP per capita',`$${number(valueAt('gdp_per_capita'))}`, 'current US dollars'],
+    ['life_expectancy','Life expectancy',`${number(valueAt('life_expectancy'))} years`, 'at birth'],
+    ['unemployment','Unemployment',percent(valueAt('unemployment')), 'of the labor force'],
+    ['inflation','Inflation',percent(valueAt('inflation')), 'consumer prices'],
+  ];
+  const glance = indicatorKeys.map(key=>{const item=WB.indicators[key];return `<tr><th scope="row">${esc(item.name)}<small>${esc(item.unit)}</small></th><td>${esc(value(key,valueAt(key)))}</td><td class="trend">${esc(value(key,item.values[0]))}<span aria-hidden="true"> → </span>${esc(value(key,valueAt(key)))}</td></tr>`;}).join('');
+  return `<section class="hero"><div class="hero-copy"><span class="hero-kicker"><i></i> COUNTRY SNAPSHOT · 2024</span><h1>Indonesia,<br><em>in perspective.</em></h1><p>A measured look at the people, economy and changing patterns of life across this island nation.</p><div class="hero-meta"><span class="flag" aria-hidden="true"><i></i></span><span><b>Republic of Indonesia</b><small>World Development Indicators · 2015–2024</small></span></div></div><div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="archipelago"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="map-label label-west">SUMATRA</span><span class="map-label label-java">JAVA</span><span class="map-label label-east">PAPUA</span><div class="map-note"><span>INDONESIA</span><b>Archipelago</b><small>people · place · progress</small></div></div></section>
+  <section class="kpi-grid" aria-label="Indonesia 2024 key indicators">${kpis.map(([key,label,big,small])=>`<article class="kpi-card"><div class="kpi-top"><span>${esc(label)}</span><span class="kpi-dot" aria-hidden="true"></span></div><strong>${esc(big)}</strong><small>${esc(small)}</small><span class="kpi-year">2024</span></article>`).join('')}</section>
+  <div class="content-wrap">${sectionHeading('THE LONG VIEW','A decade of change','Key indicators trace steady demographic shifts, a pandemic-era interruption and a return to growth.')}
+  <div class="chart-grid">${chart('population','Population','People · annual')}${chart('gdp_growth','GDP growth','Annual change · percent')}</div>
+  <section class="findings"><div class="findings-intro"><span class="eyebrow">SIGNALS IN THE DATA</span><h2>At a glance</h2><p>Three shifts stand out across the decade of published indicators.</p></div><div class="finding-list"><article><span>01</span><p>Internet use rose from <b>22.06%</b> in 2015 to <b>72.78%</b> in 2024, more than tripling over the decade.</p></article><article><span>02</span><p>Under-five mortality declined from <b>26.1</b> to <b>17.7</b> deaths per 1,000 live births between 2015 and 2024.</p></article><article><span>03</span><p>Life expectancy fell from <b>70.35</b> years in 2019 to <b>68.82</b> in 2020 and <b>67.45</b> in 2021, then recovered to <b>71.29</b> by 2024.</p></article></div></section>
+  <section class="data-section"><div class="table-title"><div><span class="eyebrow">THE FULL PICTURE</span><h2>Indonesia at a glance</h2><p>Latest published value with the 2015 baseline for context.</p></div><a class="text-link" href="#/explore">Explore indicators <span>↗</span></a></div><div class="table-scroll"><table class="glance-table"><thead><tr><th scope="col">Indicator</th><th scope="col">2024 latest</th><th scope="col">2015 → 2024</th></tr></thead><tbody>${glance}</tbody></table></div></section></div>`;
 }
 
-export function missing() {
-  return `<h1>Not found</h1>
-<p>There is no recipe at this address. <a href="#/">See all recipes</a>.</p>`;
+export function economy() {
+  return `<section class="page-hero"><div><span class="eyebrow">ECONOMY · 2015–2024</span><h1>Growth, prices<br><em>and trade.</em></h1><p>Follow Indonesia's economic output and the forces shaping its recent trajectory.</p></div><div class="page-hero-stat"><span>GDP · 2024</span><strong>$${esc(number(valueAt('gdp')))}</strong><small>current US dollars</small></div></section><div class="content-wrap">${sectionHeading('ECONOMIC INDICATORS','Output & stability','Annual observations from World Development Indicators.')}
+  <div class="chart-grid">${chart('gdp','GDP','Current US dollars')}${chart('gdp_growth','GDP growth','Annual change · percent')}${chart('inflation','Consumer price inflation','Annual percent')}${chart('exports-imports','Trade flows','Exports and imports · percent of GDP')}</div>${dataTable(groups.economy,'Economy indicators')}</div>`;
+}
+
+export function people() {
+  return `<section class="page-hero people-hero"><div><span class="eyebrow">PEOPLE &amp; SOCIETY · 2015–2024</span><h1>People at the<br><em>heart of change.</em></h1><p>Demographic and social indicators reveal a country growing, urbanising and connecting.</p></div><div class="page-hero-stat"><span>POPULATION · 2024</span><strong>${esc(number(valueAt('population')))}</strong><small>people</small></div></section><div class="content-wrap"><aside class="insight-note"><span class="note-icon">↕</span><p><b>A visible interruption:</b> life expectancy dropped across 2020–2021, reaching <b>67.45 years</b> in 2021, then rose to <b>71.29 years</b> by 2024.</p></aside>${sectionHeading('HUMAN DEVELOPMENT','A changing society','Population, health, connectivity and participation over time.')}
+  <div class="chart-grid">${chart('population','Population','People · annual')}${chart('life_expectancy','Life expectancy at birth','Years')}${chart('urban_pct','Urban population','Percent of population')}${chart('under5_mortality','Under-five mortality','Deaths per 1,000 live births')}${chart('internet_users','Internet use','Percent of population')}${chart('labor_participation','Labor force participation','Percent of population ages 15+')}</div>${dataTable(groups.people,'People & society indicators')}</div>`;
+}
+
+function neighbourValue(country, metric) {
+  const raw = country?.indicators?.[metric] ?? country?.[metric];
+  if (Array.isArray(raw)) return raw.at(-1) ?? null;
+  if (raw && typeof raw === 'object' && Array.isArray(raw.values)) return raw.values.at(-1) ?? null;
+  if (typeof raw === 'number') return raw;
+  return null;
+}
+const value2023 = key => WB.indicators[key].values[8];
+export function compareCountries() {
+  // Comparison year is 2023: the latest year published for every country in the set.
+  return [{name:'Indonesia', code:'IDN', gdp:value2023('gdp_per_capita'), population:value2023('population'), growth:value2023('gdp_growth'), unemployment:value2023('unemployment')}, ...Object.entries(WB.neighbours).map(([key,country])=>({name:country?.name ?? country?.country?.name ?? key,code:country?.code ?? country?.country?.code ?? key,gdp:neighbourValue(country,'gdp_per_capita'),population:neighbourValue(country,'population'),growth:neighbourValue(country,'gdp_growth'),unemployment:neighbourValue(country,'unemployment')}))];
+}
+export function compare() {
+  const countries=compareCountries();
+  return `<section class="page-hero compare-hero"><div><span class="eyebrow">REGIONAL CONTEXT · ASEAN</span><h1>Indonesia in<br><em>good company.</em></h1><p>Compare the region's economies and populations with published World Bank indicators.</p></div><div class="compare-seal"><span>ASEAN</span><b>01</b><small>regional lens</small></div></section><div class="content-wrap">${sectionHeading('REGIONAL COMPARISON','A regional snapshot','Six economies, four headline indicators, one comparable year: 2023.')}
+  <div class="chart-grid">${chart('compare-gdp','GDP per capita','Current US dollars · 2023')}${chart('compare-population','Population','People · 2023')}</div><section class="data-section"><div class="table-title"><div><span class="eyebrow">2023 COMPARISON</span><h2>ASEAN indicators</h2><p>Latest year published for all six countries.</p></div><span class="source-chip">World Bank · 2023</span></div><div class="table-scroll"><table><thead><tr><th scope="col">Country</th><th scope="col">GDP per capita · current US$</th><th scope="col">Population · people</th><th scope="col">GDP growth · %</th><th scope="col">Unemployment · %</th></tr></thead><tbody>${countries.map((c,i)=>`<tr class="${i===0?'home-country':''}"><th scope="row"><span class="country-index">${String(i+1).padStart(2,'0')}</span>${esc(c.name)}${i===0?'<small>Country profile</small>':''}</th><td>${c.gdp==null?'<span class="missing">—</span>':`$${esc(number(c.gdp))}`}</td><td>${c.population==null?'<span class="missing">—</span>':esc(number(c.population))}</td><td>${c.growth==null?'<span class="missing">—</span>':esc(percent(c.growth))}</td><td>${c.unemployment==null?'<span class="missing">—</span>':esc(percent(c.unemployment))}</td></tr>`).join('')}</tbody></table></div></section></div>`;
+}
+
+export function explore(query = '', selected = '') {
+  const q=query.trim().toLowerCase();
+  const matches=indicatorKeys.filter(key=>{const d=WB.indicators[key]; return !q || d.name.toLowerCase().includes(q) || key.includes(q) || d.code.toLowerCase().includes(q);});
+  const active=indicatorKeys.includes(selected)?selected:(matches[0] ?? '');
+  const item=active?WB.indicators[active]:null;
+  return `<section class="page-hero explore-hero"><div><span class="eyebrow">INDICATOR EXPLORER</span><h1>Find your<br><em>own signal.</em></h1><p>Search the source indicators, inspect the decade and take the data with you.</p></div><div class="explore-stamp"><span>WORLD BANK</span><b>WDI</b><small>2015 — 2024</small></div></section><div class="content-wrap"><section class="explorer-shell"><div class="search-pane"><label class="eyebrow" for="indicator-search">SEARCH INDICATORS</label><div class="search-box"><span aria-hidden="true">⌕</span><input id="indicator-search" type="search" placeholder="Try “internet” or “GDP”…" value="${esc(query)}" autocomplete="off"><kbd>/</kbd></div><p class="result-count">${matches.length} ${matches.length===1?'indicator':'indicators'} found</p><div class="indicator-list" role="listbox" aria-label="Indicators">${matches.map(key=>`<a class="indicator-option ${key===active?'selected':''}" role="option" aria-selected="${key===active}" href="#/explore?q=${encodeURIComponent(query)}&indicator=${encodeURIComponent(key)}"><span>${esc(WB.indicators[key].name)}<small>${esc(WB.indicators[key].code)}</small></span><span aria-hidden="true">→</span></a>`).join('') || '<p class="no-results">No indicators match this search. Try another term.</p>'}</div></div><div class="explorer-detail">${item?`<div class="detail-head"><div><span class="eyebrow">${esc(item.code)} · ${esc(item.unit)}</span><h2>${esc(item.name)}</h2></div><button class="button button-teal" type="button" id="download-csv" data-indicator="${esc(active)}"><span aria-hidden="true">↓</span> Download CSV</button></div>${chart(active,item.name,'Annual · 2015–2024')}<div class="table-title compact"><div><span class="eyebrow">ANNUAL VALUES</span><h2>Full series</h2></div><span class="source-chip">${item.values.filter(v=>v!=null).length} published observations</span></div><div class="table-scroll"><table><thead><tr><th scope="col">Year</th><th scope="col">Value</th></tr></thead><tbody>${WB.years.map((year,i)=>`<tr><th scope="row">${year}</th><td>${item.values[i]==null?'<span class="missing">Not yet published</span>':esc(number(item.values[i]))}</td></tr>`).join('')}</tbody></table></div>`:'<div class="no-results large">No matching indicator to display.</div>'}</div></section></div>`;
+}
+
+export function sources() {
+  return `<section class="page-hero sources-hero"><div><span class="eyebrow">TRANSPARENCY</span><h1>Sources &amp;<br><em>methods.</em></h1><p>Every figure has a source, a definition and a publication history.</p></div><div class="source-seal"><span>DATA</span><b>01</b><small>source record</small></div></section><div class="content-wrap"><section class="source-card"><span class="eyebrow">PRIMARY SOURCE</span><h2>World Bank Open Data</h2><p>World Bank Open Data (api.worldbank.org), World Development Indicators, fetched 2026-11-28, source last updated 2026-11-11.</p><p>Neighbour series for Malaysia, Thailand, Vietnam, the Philippines and Singapore come from the same World Development Indicators, as mirrored by DBnomics (api.db.nomics.world), accessed 2026-11-28. Their latest comparable year is 2023, so the regional comparison uses 2023 for every country, Indonesia included.</p><div class="source-meta"><span><b>Country</b>Indonesia (IDN)</span><span><b>Coverage</b>2015–2024 (Indonesia); 2015–2023 (neighbours)</span><span><b>Series</b>${indicatorKeys.length} indicators</span></div></section><section class="data-section"><div class="table-title"><div><span class="eyebrow">SERIES REGISTER</span><h2>Indicator codes &amp; definitions</h2></div><span class="source-chip">World Development Indicators</span></div><div class="table-scroll"><table class="register-table"><thead><tr><th scope="col">Code</th><th scope="col">Indicator name</th><th scope="col">Unit</th></tr></thead><tbody>${indicatorKeys.map(key=>{const i=WB.indicators[key];return `<tr><td><code>${esc(i.code)}</code></td><th scope="row">${esc(i.name)}</th><td>${esc(i.unit)}</td></tr>`;}).join('')}</tbody></table></div></section><section class="method-grid"><article><span class="eyebrow">READING THE DATA</span><h2>Published values, as reported.</h2><p>Figures are shown exactly as published by the World Bank source. Display formatting adds thousands separators for readability and preserves up to two decimal places.</p></article><article><span class="eyebrow">MISSING VALUES</span><h2>A gap is still information.</h2><p>A null means the value has not yet been published by the source. Education and health spending have no 2024 value yet. Missing values are shown as an em dash or “Not yet published.”</p></article></section></div>`;
 }
